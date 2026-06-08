@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/assets/logo-removebg.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1f1f" />
+    <title>FlashcardX</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+      #app-loader {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at 50% 0%, #0d2827 0%, #051010 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        transition: opacity 0.5s ease-out;
+      }
+      #app-loader img {
+        width: 160px;
+        height: 160px;
+        object-fit: contain;
+        margin-bottom: 24px;
+        filter: drop-shadow(0 0 15px rgba(13, 242, 201, 0.4));
+        animation: pulse 2s infinite ease-in-out;
+      }
+      .loader-bar {
+        width: 140px;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(13, 242, 201, 0.1);
+      }
+      .loader-fill {
+        width: 100%;
+        height: 100%;
+        background: #0df2c9;
+        box-shadow: 0 0 10px rgba(13, 242, 201, 0.5);
+        animation: loading 2s infinite ease-in-out;
+        transform-origin: left;
+      }
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.05); opacity: 0.8; }
+      }
+      @keyframes loading {
+        0% { transform: scaleX(0); }
+        50% { transform: scaleX(0.5); }
+        100% { transform: scaleX(1); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app-loader">
+      <img src="/assets/logo-removebg.png" alt="Flashcard Logo" />
+      <div class="loader-bar">
+        <div class="loader-fill"></div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // Remove loader when app is fully mounted
+      window.addEventListener('load', () => {
+        const loader = document.getElementById('app-loader');
+        if (loader) {
+          setTimeout(() => {
+            loader.style.opacity = '0';
+            setTimeout(() => {
+              loader.remove();
+            }, 500);
+          }, 500);
+        }
+      });
+    </script>
+  </body>
+</html>
