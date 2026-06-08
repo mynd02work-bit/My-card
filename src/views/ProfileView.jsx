@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { 
   LogIn, LogOut, RefreshCcw, Cloud, CloudOff, 
   CheckCircle, AlertCircle, User as UserIcon, Shield,
-  Link2, Trash2, ExternalLink, BookOpen, Gamepad2, X
+  Link2, Trash2, ExternalLink, BookOpen, Gamepad2, X,
+  Download, Heart
 } from 'lucide-react';
 import { auth } from '../services/firebase';
+import momoQrImg from '../../assets/QR_MoMo.jpg';
 import { 
   signInWithPopup, 
   GoogleAuthProvider, 
@@ -21,14 +23,31 @@ export default function ProfileView({
   decks = [], 
   dareDecks = [], 
   onDeleteDeck, 
-  onDeleteDareDeck 
+  onDeleteDareDeck,
+  latestVersionInfo,
+  onShowUpdateModal
 }) {
+  const handleDownloadAPK = () => {
+    const currentVer = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.17';
+    const fallbackUrl = `https://flashcardx.freely.id.vn/app/FlashCard_v${currentVer}.apk`;
+    if (Capacitor.isNativePlatform()) {
+      if (onShowUpdateModal) {
+        onShowUpdateModal();
+      } else {
+        window.open(fallbackUrl, '_blank');
+      }
+    } else {
+      const url = latestVersionInfo?.download_url || fallbackUrl;
+      window.open(url, '_blank');
+    }
+  };
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState(null);
   const [error, setError] = useState(null);
   const [isManageLinksOpen, setIsManageLinksOpen] = useState(false);
+  const [isDonateOpen, setIsDonateOpen] = useState(false);
 
   const { showConfirm, showToast } = useNotification();
 
@@ -118,6 +137,16 @@ export default function ProfileView({
           <h2>{user ? user.displayName : 'Chưa đăng nhập'}</h2>
           <p>{user ? user.email : 'Đăng nhập để đồng bộ dữ liệu của bạn'}</p>
         </div>
+        
+        {/* Download APK / Update button for all versions */}
+        <button 
+          className="profile-download-apk-btn" 
+          onClick={handleDownloadAPK}
+          title={Capacitor.isNativePlatform() ? "Cập nhật ứng dụng" : "Tải ứng dụng Android"}
+        >
+          <Download size={16} />
+          <span>{Capacitor.isNativePlatform() ? "Cập nhật" : "Tải App"}</span>
+        </button>
       </div>
 
       <div className="profile-content">
@@ -154,6 +183,14 @@ export default function ProfileView({
                 <span className="stat-label">Trạng thái</span>
                 <span className="stat-value">Kết nối</span>
               </div>
+            </div>
+
+            {/* Clickable Donate Card */}
+            <div className="donate-entry-card glass-panel" onClick={() => setIsDonateOpen(true)}>
+              <div className="donate-entry-icon-wrapper">
+                <Heart size={18} className="donate-entry-heart-icon" />
+              </div>
+              <span className="donate-entry-text">Ủng hộ phát triển</span>
             </div>
 
             <button 
@@ -301,6 +338,41 @@ export default function ProfileView({
             <div className="modal-footer-hint">
               <AlertCircle size={12} />
               <span>Dữ liệu sẽ được tự động đồng bộ sau khi xóa.</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Donate Modal */}
+      {isDonateOpen && (
+        <div className="modal-overlay" style={{ zIndex: 10002 }}>
+          <div className="modal-content glass-panel animate-scaleUp donate-modal">
+            <div className="modal-header">
+              <div className="modal-header-with-icon">
+                <div className="modal-icon-bg donate-heart-icon-bg">
+                  <Heart size={20} className="donate-heart-icon animate-pulse" />
+                </div>
+                <h3>Ủng hộ phát triển</h3>
+              </div>
+              <button className="close-btn" onClick={() => setIsDonateOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <p className="donate-description-popup">
+                Tụi mình phát triển ứng dụng này với hy vọng giúp việc học của bạn trở nên dễ dàng hơn. Mọi sự ủng hộ (donate) từ bạn, dù nhỏ nhất, đều là nguồn chi phí quý giá giúp tụi mình duy trì máy chủ và giữ cho ứng dụng luôn miễn phí cho tất cả mọi người. Cảm ơn bạn rất nhiều! ❤️
+              </p>
+              
+              <div className="donate-qr-wrapper-popup">
+                <div className="donate-qr-container-popup">
+                  <img src={momoQrImg} alt="Momo QR Code" className="donate-qr-img-popup" />
+                  <div className="momo-badge-popup">
+                    <span>MOMO Wallet</span>
+                  </div>
+                </div>
+                <p className="donate-qr-hint-popup">Quét mã QR bằng ứng dụng MoMo để ủng hộ</p>
+              </div>
             </div>
           </div>
         </div>
@@ -491,6 +563,50 @@ export default function ProfileView({
           display: flex;
           align-items: center;
           gap: 20px;
+          width: 100%;
+        }
+
+        .profile-download-apk-btn {
+          margin-left: auto;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 12px;
+          background: rgba(13, 242, 201, 0.08);
+          border: 1px solid var(--border-color);
+          border-radius: 12px;
+          color: var(--primary);
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          box-shadow: 0 0 10px rgba(13, 242, 201, 0.05);
+          height: 38px;
+        }
+
+        .profile-download-apk-btn:hover {
+          background: var(--primary);
+          color: #000;
+          box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .profile-download-apk-btn:active {
+          transform: scale(0.95);
+        }
+
+        .profile-download-apk-btn span {
+          display: inline;
+        }
+
+        @media (max-width: 400px) {
+          .profile-download-apk-btn span {
+            display: none;
+          }
+          .profile-download-apk-btn {
+            padding: 8px;
+            width: 38px;
+            justify-content: center;
+          }
         }
 
         .profile-avatar-wrapper {
@@ -718,6 +834,152 @@ export default function ProfileView({
         }
         .animate-spin {
           animation: spin 1s linear infinite;
+        }
+
+        /* Donate Entry Card */
+        .donate-entry-card {
+          width: 100%;
+          height: 54px;
+          padding: 0 16px;
+          border-radius: 20px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: var(--text-main);
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          margin-bottom: 12px;
+          box-sizing: border-box;
+        }
+
+        .donate-entry-card:hover {
+          background: rgba(255, 90, 95, 0.05);
+          border-color: rgba(255, 90, 95, 0.2);
+        }
+
+        .donate-entry-icon-wrapper {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: rgba(255, 90, 95, 0.1);
+          color: #ff5a5f;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .donate-entry-heart-icon {
+          animation: pulse 1.8s infinite;
+        }
+
+        .donate-entry-text {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--text-main);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        /* Donate Modal Styles */
+        .donate-modal {
+          max-width: 420px;
+          width: calc(100% - 32px);
+          padding: clamp(14px, 4vw, 24px);
+          margin: 16px;
+          max-height: calc(100vh - 40px);
+          overflow-y: auto;
+          box-sizing: border-box;
+        }
+
+        .donate-heart-icon-bg {
+          background: rgba(255, 90, 95, 0.1) !important;
+          color: #ff5a5f !important;
+        }
+
+        .donate-description-popup {
+          font-size: clamp(12px, 3.2vw, 13px);
+          color: var(--text-muted);
+          line-height: 1.6;
+          margin-bottom: clamp(12px, 3vw, 20px);
+          text-align: justify;
+        }
+
+        .donate-qr-wrapper-popup {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: clamp(8px, 2vw, 12px);
+          padding: clamp(10px, 3vw, 16px);
+          border-radius: 16px;
+          background: rgba(0, 0, 0, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .donate-qr-container-popup {
+          background: #fff;
+          padding: clamp(8px, 2.5vw, 12px);
+          border-radius: 16px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+          width: 100%;
+          max-width: min(280px, 70vw);
+          box-sizing: border-box;
+        }
+
+        .donate-qr-img-popup {
+          width: 100%;
+          height: auto;
+          display: block;
+          border-radius: 8px;
+          object-fit: contain;
+        }
+
+        .momo-badge-popup {
+          background: #a50064;
+          color: #fff;
+          font-size: clamp(9px, 2.5vw, 10px);
+          font-weight: 800;
+          padding: 4px 12px;
+          border-radius: 20px;
+          letter-spacing: 0.5px;
+        }
+
+        .donate-qr-hint-popup {
+          font-size: clamp(10px, 2.8vw, 11px);
+          color: var(--text-muted);
+          margin: 0;
+          text-align: center;
+        }
+
+        @media (max-width: 360px) {
+          .donate-modal {
+            width: calc(100% - 20px);
+            margin: 10px;
+            padding: 12px;
+            border-radius: 18px;
+          }
+          .donate-modal .modal-header h3 {
+            font-size: 14px;
+          }
+          .donate-qr-container-popup {
+            max-width: 65vw;
+            padding: 8px;
+            border-radius: 12px;
+          }
+        }
+
+        @keyframes pulse {
+          0% { transform: scale(1); }
+          50% { transform: scale(1.12); }
+          100% { transform: scale(1); }
         }
       `}} />
     </div>

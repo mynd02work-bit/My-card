@@ -9,9 +9,12 @@ import GameView from './views/GameView';
 import ProfileView from './views/ProfileView';
 import { storage } from './services/storage';
 import { syncService } from './services/syncService';
-import { auth } from './services/firebase';
+import { auth, db } from './services/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import logoImg from '../assets/icon_logo.png';
+import AppUpdateModal from './components/AppUpdateModal';
+import AppDownloadBanner from './components/AppDownloadBanner';
+import { doc, getDoc } from 'firebase/firestore';
 
 export default function App() {
   const [view, setView] = useState('list'); // 'list' | 'study' | 'quiz' | 'game' | 'profile'
@@ -23,9 +26,46 @@ export default function App() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [user, setUser] = useState(null);
+  const [updateInfo, setUpdateInfo] = useState(null);
+  const [isUpdateOpen, setIsUpdateOpen] = useState(false);
+  const [latestVersionInfo, setLatestVersionInfo] = useState(null);
+
+  // Kiểm tra phiên bản mới từ Firestore
+  const checkAppVersion = async () => {
+    try {
+      const docRef = doc(db, 'system_config', 'app_version');
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const latest = docSnap.data();
+        setLatestVersionInfo(latest);
+        const current = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
+        
+        if (isNewerVersion(latest.version, current)) {
+          setUpdateInfo(latest);
+          setIsUpdateOpen(true);
+        }
+      }
+    } catch (err) {
+      console.error('Lỗi khi kiểm tra phiên bản ứng dụng:', err);
+    }
+  };
+
+  const isNewerVersion = (latest, current) => {
+    if (!latest || !current) return false;
+    const l = latest.split('.').map(Number);
+    const c = current.split('.').map(Number);
+    for (let i = 0; i < 3; i++) {
+      if (l[i] > c[i]) return true;
+      if (l[i] < c[i]) return false;
+    }
+    return false;
+  };
 
   // Load initial vocabulary and theme settings
   useEffect(() => {
+    // Kiểm tra phiên bản cập nhật khi khởi chạy
+    checkAppVersion();
+
     // Auth listener
     const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
@@ -278,6 +318,13 @@ export default function App() {
             dareDecks={dareDecks} 
             onDeleteDeck={handleDeleteDeck}
             onDeleteDareDeck={handleDeleteDareDeck}
+            latestVersionInfo={latestVersionInfo}
+            onShowUpdateModal={() => {
+              if (latestVersionInfo) {
+                setUpdateInfo(latestVersionInfo);
+                setIsUpdateOpen(true);
+              }
+            }}
           />
         )}
       </main>
@@ -296,6 +343,17 @@ export default function App() {
         currentView={view} 
         activeGame={activeGame}
       />
+
+      {/* App Version Update Modal */}
+      {isUpdateOpen && (
+        <AppUpdateModal 
+          updateInfo={updateInfo} 
+          onClose={() => setIsUpdateOpen(false)} 
+        />
+      )}
+
+      {/* Floating App Download Banner for Mobile Web */}
+      <AppDownloadBanner />
 
       <style dangerouslySetInnerHTML={{ __html: `
         .app-layout {

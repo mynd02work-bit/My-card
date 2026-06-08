@@ -9,4 +9,5 @@ dist
 package-lock.json
 android/app/build
 android/.gradle
+.gradle
 app/*.apk
